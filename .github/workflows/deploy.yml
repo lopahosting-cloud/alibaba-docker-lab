@@ -1,0 +1,26 @@
+name: Deploy to Alibaba Cloud ECS
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Deploy via SSH to ECS
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.ECS_HOST }}
+          username: ${{ secrets.ECS_USER }}
+          key: ${{ secrets.ECS_SSH_KEY }}
+          script: |
+            mkdir -p ~/web-midad
+            cd ~/alibaba-docker-lab
+            git pull origin main
+            cp index.html ~/web-midad/index.html
+            docker ps -q --filter "name=web-midad" | grep -q . || docker run -d -p 80:80 --name web-midad -v ~/web-midad:/usr/share/nginx/html:ro nginx
